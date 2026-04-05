@@ -6,7 +6,7 @@
 
 Before starting automation with Ansible, a Linux virtual machine is deployed in Azure using Terraform. As part of this deployment, a network security group is configured to allow SSH traffic (through port 22) and port 8787 to access the application. The network definition in Terraform includes the security rules shown below:
 
-![Network module in Terraform with SSH and RStudio rules](images/Image2.png)
+![Network module in Terraform with SSH and RStudio rules](images/image2.png)
 
 The resulting virtual machine has a public IP (`20.122.154.65`), the user `danielcastro`, and the password `Password123*`. These credentials will be used by Ansible to connect and provision the software.
 
@@ -19,7 +19,7 @@ git clone https://github.com/ChristianFlor/training-ansible.git
 cd training-ansible
 ````
 
-![Repository cloning](images/Image1.png)
+![Repository cloning](images/image1.png)
 
 ### 2. Configuring the Ansible inventory
 
@@ -29,7 +29,7 @@ Ansible needs to know the IP address, username, and password of the remote machi
 sudo vim inventory/hosts.ini
 ```
 
-![Editing the inventory file](images/Image3.png)
+![Editing the inventory file](images/image3.png)
 
 The final content of the file is:
 
@@ -38,7 +38,7 @@ The final content of the file is:
 20.122.154.65 ansible_user=danielcastro ansible_ssh_pass=Password123*
 ```
 
-![Inventory content](images/Image4.png)
+![Inventory content](images/image4.png)
 
 ### 3. Installing sshpass
 
@@ -49,7 +49,7 @@ sudo apt update
 sudo apt install sshpass -y
 ```
 
-![sshpass installation](images/Image5.png)
+![sshpass installation](images/image5.png)
 
 The installation results in downloading the `sshpass` package in version 1.09-1.
 
@@ -73,7 +73,7 @@ The result is successful:
 }
 ```
 
-![Successful ping result](images/Image6.png)
+![Successful ping result](images/image6.png)
 
 The `"pong"` confirms that Ansible can authenticate and execute commands on the remote machine.
 
@@ -89,7 +89,7 @@ ansible-playbook -i inventory/hosts.ini playbooks/install_docker.yml --become
 
 The execution is successful. All tasks finish with `ok` or `changed`, indicating that Docker was installed and is running correctly.
 
-![Successful install\_docker.yml result](images/Image7.png)
+![Successful install\_docker.yml result](images/image7.png)
 
 ### 6. Running the Mario Bros container
 
@@ -106,7 +106,7 @@ During execution, the following tasks are observed:
 
 The container task changes the system state (`changed=1`), indicating that the container was created and started.
 
-![Execution of run\_container.yml playbook](images/Image8.png)
+![Execution of run\_container.yml playbook](images/image8.png)
 
 At the end, the playbook shows the execution summary:
 
@@ -119,7 +119,7 @@ PLAY RECAP
 
 To verify that the lab has been successfully completed, we navigate to the address `http://20.122.154.65:8787/`. At this address, the full Mario Bros game can be found.
 
-![Mario Bros game running](images/Image9.png)
+![Mario Bros game running](images/image9.png)
 
 This result confirms that the SSH connection with Ansible is successful, Docker was correctly installed on the remote VM, the container with the application was downloaded and executed without errors, and the full automation worked as expected.
 
