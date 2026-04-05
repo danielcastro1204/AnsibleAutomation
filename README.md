@@ -1,67 +1,67 @@
-# Automatización de configuración con Ansible sobre máquina virtual en Azure
+# Configuration automation with Ansible on a virtual machine in Azure
 
 ## Daniel Alejandro Castro Escobar - A00398005
 
-### Infraestructura desplegada con Terraform
+### Infrastructure deployed with Terraform
 
-Antes de iniciar la automatización con Ansible, se despliega una máquina virtual Linux en Azure utilizando Terraform. Como parte de ese despliegue, se configura un grupo de seguridad de red que permite el tráfico SSH (a través del puerto 22) y el puerto 8787 para acceder a la aplicación. La definición de la red en Terraform incluye las reglas de seguridad mostradas a continuación:
+Before starting automation with Ansible, a Linux virtual machine is deployed in Azure using Terraform. As part of this deployment, a network security group is configured to allow SSH traffic (through port 22) and port 8787 to access the application. The network definition in Terraform includes the security rules shown below:
 
-![Módulo de red en Terraform con reglas SSH y RStudio](images/Image2.png)
+![Network module in Terraform with SSH and RStudio rules](images/Image2.png)
 
-La máquina virtual resultante tiene una IP pública (`20.122.154.65`), el usuario `danielcastro` y la contraseña `Password123*`. Estos datos serán utilizados por Ansible para conectarse y aprovisionar el software.
+The resulting virtual machine has a public IP (`20.122.154.65`), the user `danielcastro`, and the password `Password123*`. These credentials will be used by Ansible to connect and provision the software.
 
-### 1. Clonación del repositorio de entrenamiento de Ansible
+### 1. Cloning the Ansible training repository
 
-El primer paso consiste en obtener los playbooks y roles necesarios para la automatización. Se utiliza `git clone` para descargar el repositorio `training-ansible` y luego se ingresa al directorio clonado.
+The first step is to obtain the playbooks and roles necessary for automation. The `git clone` command is used to download the `training-ansible` repository, and then the cloned directory is accessed.
 
 ```bash
 git clone https://github.com/ChristianFlor/training-ansible.git
 cd training-ansible
-```
+````
 
-![Clonación del repositorio](images/Image1.png)
+![Repository cloning](images/Image1.png)
 
-### 2. Configuración del inventario de Ansible
+### 2. Configuring the Ansible inventory
 
-Ansible necesita conocer la dirección IP, el usuario y la contraseña de la máquina remota. Para esto, se edita el archivo `inventory/hosts.ini` para definir un grupo llamado `[azure_vm]` con los datos de conexión.
+Ansible needs to know the IP address, username, and password of the remote machine. To do this, the `inventory/hosts.ini` file is edited to define a group called `[azure_vm]` with the connection details.
 
 ```bash
 sudo vim inventory/hosts.ini
 ```
 
-![Edición del archivo de inventario](images/Image3.png)
+![Editing the inventory file](images/Image3.png)
 
-El contenido final del archivo es:
+The final content of the file is:
 
 ```ini
 [azure_vm]
 20.122.154.65 ansible_user=danielcastro ansible_ssh_pass=Password123*
 ```
 
-![Contenido del inventario](images/Image4.png)
+![Inventory content](images/Image4.png)
 
-### 3. Instalación de sshpass
+### 3. Installing sshpass
 
-Al momento de especificar una contraseña en texto plano mediante `ansible_ssh_pass`, Ansible requiere la herramienta `sshpass` para manejar la autenticación por contraseña a través de SSH. Por esta razón, se instala `sshpass` en el sistema de control.
+When specifying a plaintext password using `ansible_ssh_pass`, Ansible requires the `sshpass` tool to handle password-based authentication over SSH. For this reason, `sshpass` is installed on the control system.
 
 ```bash
 sudo apt update
 sudo apt install sshpass -y
 ```
 
-![Instalación de sshpass](images/Image5.png)
+![sshpass installation](images/Image5.png)
 
-La instalación resulta en que se descarga el paquete `sshpass` en su versión 1.09-1.
+The installation results in downloading the `sshpass` package in version 1.09-1.
 
-### 4. Verificación de conectividad con el módulo ping
+### 4. Connectivity verification with the ping module
 
-Antes de ejecutar playbooks complejos, se comprueba que Ansible pueda conectarse correctamente a la VM remota mediante el módulo `ping`. Este módulo no realiza un ping ICMP, sino que prueba la conexión SSH y la disponibilidad de Python en el lado remoto para la automatización.
+Before running complex playbooks, it is verified that Ansible can successfully connect to the remote VM using the `ping` module. This module does not perform an ICMP ping, but instead tests the SSH connection and the availability of Python on the remote side for automation.
 
 ```bash
 ansible all -i inventory/hosts.ini -m ping
 ```
 
-El resultado es exitoso:
+The result is successful:
 
 ```
 20.122.154.65 | SUCCESS => {
@@ -73,61 +73,56 @@ El resultado es exitoso:
 }
 ```
 
-![Resultado del ping exitoso](images/Image6.png)
+![Successful ping result](images/Image6.png)
 
-El `"pong"` confirma que Ansible puede autenticarse y ejecutar comandos en la máquina remota.
+The `"pong"` confirms that Ansible can authenticate and execute commands on the remote machine.
 
-### 5. Instalación de Docker mediante playbook
+### 5. Installing Docker using a playbook
 
-El repositorio contiene un playbook llamado `install_docker.yml` que automatiza la instalación de Docker en la VM. Este playbook se encarga de:
-- Actualizar la caché de paquetes.
-- Instalar dependencias necesarias.
-- Agregar la clave GPG oficial de Docker.
-- Agregar el repositorio de Docker.
-- Instalar el motor de Docker.
-- Iniciar y habilitar el servicio Docker.
+The repository contains a playbook called `install_docker.yml` that automates Docker installation on the VM. This playbook is responsible for updating the package cache, installing necessary dependencies, adding Docker’s official GPG key, adding the Docker repository, installing the Docker engine and starting and enabling the Docker service.
 
-Se ejecuta con privilegios elevados para poder instalar paquetes y modificar servicios del sistema.
+It is executed with elevated privileges to install packages and modify system services.
 
 ```bash
 ansible-playbook -i inventory/hosts.ini playbooks/install_docker.yml --become
 ```
 
-La ejecución es exitosa. Todas las tareas finalizan con `ok` o `changed`, indicando que Docker quedó instalado y funcionando correctamente.
+The execution is successful. All tasks finish with `ok` or `changed`, indicating that Docker was installed and is running correctly.
 
-![Resultado exitoso de install_docker.yml](images/Image7.png)
+![Successful install\_docker.yml result](images/Image7.png)
 
-### 6. Ejecución del contenedor Mario Bros
+### 6. Running the Mario Bros container
 
-Una vez instalado Docker, el segundo playbook (`run_container.yml`) se encarga de descargar una imagen de Docker que contiene un juego de Mario Bros y ejecutar un contenedor a partir de ella.
+Once Docker is installed, the second playbook (`run_container.yml`) is responsible for downloading a Docker image that contains a Mario Bros game and running a container from it.
 
 ```bash
 ansible-playbook -i inventory/hosts.ini playbooks/run_container.yml --become
 ```
 
-Durante la ejecución, se observan las tareas:
-- `Gathering Facts`: Esta recopila información del sistema remoto.
-- `docker_container : Ejecutar Mario Bros`: Crea y ejecuta el contenedor con la imagen del juego.
+During execution, the following tasks are observed:
 
-La tarea del contenedor cambia el estado del sistema (`changed=1`), indicando que el contenedor fue creado y puesto en marcha.
+* `Gathering Facts`: Collects information from the remote system.
+* `docker_container : Ejecutar Mario Bros`: Creates and runs the container with the game image.
 
-![Ejecución del playbook run_container.yml](images/Image8.png)
+The container task changes the system state (`changed=1`), indicating that the container was created and started.
 
-Al finalizar, el playbook muestra el resumen de la ejecución:
+![Execution of run\_container.yml playbook](images/Image8.png)
+
+At the end, the playbook shows the execution summary:
 
 ```
 PLAY RECAP
 20.122.154.65 : ok=2 changed=1 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0
 ```
 
-### 7. Verificación final
+### 7. Final verification
 
-Para comprobar que se ha desarrollado el laboratorio satisfactoriamente, nos dirigimos a la dirección `http://20.122.154.65:8787/`. En esta dirección se puede encontrar el juego completato de Mario Bros.
+To verify that the lab has been successfully completed, we navigate to the address `http://20.122.154.65:8787/`. At this address, the full Mario Bros game can be found.
 
-![Juego Mario Bros ejecutándose](images/Image9.png)
+![Mario Bros game running](images/Image9.png)
 
-Este resultado confirma que la conexión SSH con Ansible es exitosa, que Docker se instaló correctamente en la VM remota, el contenedor con la aplicación se descargó y ejecutó sin errores, y que la automatización completa funcionó según lo esperado.
+This result confirms that the SSH connection with Ansible is successful, Docker was correctly installed on the remote VM, the container with the application was downloaded and executed without errors, and the full automation worked as expected.
 
-### Conclusión
+### Conclusion
 
-Este laboratorio muestra una práctica fundamental de automatización de configuración utilizando Ansible, complementando la fase de aprovisonamiento de infraestructura con Terraform. Juntas, ambas herramientas permiten construir pipelines completos de despliegue y configuración, que son utilizados con frecuencia en entornos DevOps profesionales.
+This lab demonstrates a fundamental practice of configuration automation using Ansible, complementing the infrastructure provisioning phase with Terraform. Together, both tools enable building complete deployment and configuration pipelines, which are frequently used in professional DevOps environments.
